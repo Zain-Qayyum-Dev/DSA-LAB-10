@@ -1,0 +1,183 @@
+#include <iostream>
+#include <chrono>
+#include <cstdlib>
+#include <ctime>
+#include <iomanip>
+#include <string>
+#include <algorithm> // Required for STL sort()
+using namespace std;
+using namespace std::chrono;
+
+// ============================================================
+//                      SORTING ALGORITHMS
+// ============================================================
+
+// 1. Bubble Sort
+void bubbleSort(int arr[], int n) {
+    for (int i = n - 1; i > 0; i--) {
+        bool swapped = false;
+        for (int j = 0; j < i; j++) {
+            if (arr[j] > arr[j + 1]) {
+                swap(arr[j], arr[j + 1]);
+                swapped = true;
+            }
+        }
+        if (!swapped) break; 
+    }
+}
+
+// 2. Selection Sort
+void selectionSort(int arr[], int n) {
+    for (int i = n - 1; i > 0; i--) {
+        int maxIdx = i;
+        for (int j = 0; j < i; j++) {
+            if (arr[j] > arr[maxIdx]) maxIdx = j;
+        }
+        swap(arr[i], arr[maxIdx]);
+    }
+}
+
+// 3. Insertion Sort
+void insertionSort(int arr[], int n) {
+    for (int i = 1; i < n; i++) {
+        int key = arr[i], j = i - 1;
+        while (j >= 0 && arr[j] > key) {
+            arr[j + 1] = arr[j];
+            j--;
+        }
+        arr[j + 1] = key;
+    }
+}
+
+// 4. Merge Sort
+void merge(int arr[], int first, int mid, int last) {
+    int n1 = mid - first + 1, n2 = last - mid;
+    int* L = new int[n1];
+    int* R = new int[n2];
+    for (int i = 0; i < n1; i++) L[i] = arr[first + i];
+    for (int j = 0; j < n2; j++) R[j] = arr[mid + 1 + j];
+    int i = 0, j = 0, k = first;
+    while (i < n1 && j < n2) arr[k++] = (L[i] <= R[j]) ? L[i++] : R[j++];
+    while (i < n1) arr[k++] = L[i++];
+    while (j < n2) arr[k++] = R[j++];
+    delete[] L; delete[] R;
+}
+
+void mergeSort(int arr[], int first, int last) {
+    if (first < last) {
+        int mid = first + (last - first) / 2;
+        mergeSort(arr, first, mid);
+        mergeSort(arr, mid + 1, last);
+        merge(arr, first, mid, last);
+    }
+}
+
+// 5. Quick Sort (First-element pivot)
+int partition(int arr[], int low, int high) {
+    int pivot = arr[low], i = low - 1, j = high + 1;
+    while (true) {
+        do { i++; } while (arr[i] < pivot);
+        do { j--; } while (arr[j] > pivot);
+        if (i >= j) return j;
+        swap(arr[i], arr[j]);
+    }
+}
+
+void quickSort(int arr[], int low, int high) {
+    if (low < high) {
+        int p = partition(arr, low, high);
+        quickSort(arr, low, p);
+        quickSort(arr, p + 1, high);
+    }
+}
+
+// ============================================================
+//                       HELPER FUNCTIONS
+// ============================================================
+
+int* copyArray(int src[], int n) {
+    int* dst = new int[n];
+    for (int i = 0; i < n; i++) dst[i] = src[i];
+    return dst;
+}
+
+int* generateRandomArray(int n) {
+    int* arr = new int[n];
+    for (int i = 0; i < n; i++) arr[i] = rand() % 100 + 1;
+    return arr;
+}
+
+// Generates ascending array using STL sort (Best case for Insertion Sort)
+int* generateAscendingArray(int n) {
+    int* arr = generateRandomArray(n);
+    sort(arr, arr + n);
+    return arr;
+}
+
+// Generates descending array using STL sort (Worst case for Insertion Sort)
+int* generateDescendingArray(int n) {
+    int* arr = generateRandomArray(n);
+    sort(arr, arr + n, greater<int>());
+    return arr;
+}
+
+template <typename Func>
+double timeSort(Func f, int arr[], int n) {
+    int* temp = copyArray(arr, n);
+    auto start = high_resolution_clock::now();
+    f(temp, n);
+    auto end = high_resolution_clock::now();
+    double ms = duration<double, milli>(end - start).count();
+    delete[] temp;
+    return ms;
+}
+
+// ============================================================
+//                          TASK 3 MAIN
+// ============================================================
+int main() {
+    srand(time(0));
+    // Using slightly smaller sizes so Quick Sort's O(n^2) doesn't freeze your PC for too long
+    int sizes[] = {1000, 5000, 10000, 50000}; 
+
+    for (int s = 0; s < 4; s++) {
+        int n = sizes[s];
+        
+        // Generate the 3 different types of arrays
+        int* asc  = generateAscendingArray(n);
+        int* desc = generateDescendingArray(n);
+        int* rnd  = generateRandomArray(n);
+
+        cout << "\n=======================================================" << endl;
+        cout << "                 Input Size: " << n << endl;
+        cout << "=======================================================" << endl;
+        
+        // Print table headers
+        cout << left << setw(18) << "Algorithm"
+             << setw(16) << "Ascending (ms)"
+             << setw(16) << "Descending (ms)"
+             << setw(16) << "Random (ms)" << endl;
+        cout << "-------------------------------------------------------" << endl;
+
+        // Lambda function to format and print rows easily
+        auto run = [&](string name, auto f) {
+            cout << left << setw(18) << name
+                 << setw(16) << timeSort(f, asc, n)
+                 << setw(16) << timeSort(f, desc, n)
+                 << setw(16) << timeSort(f, rnd, n) << endl;
+        };
+
+        // Run all 5 algorithms
+        run("Bubble Sort:",   [](int a[], int n){ bubbleSort(a, n); });
+        run("Selection Sort:",[](int a[], int n){ selectionSort(a, n); });
+        run("Insertion Sort:",[](int a[], int n){ insertionSort(a, n); });
+        run("Merge Sort:",    [](int a[], int n){ mergeSort(a, 0, n - 1); });
+        run("Quick Sort:",    [](int a[], int n){ quickSort(a, 0, n - 1); });
+
+        // Clean up memory
+        delete[] asc; 
+        delete[] desc; 
+        delete[] rnd;
+    }
+    return 0;
+}
